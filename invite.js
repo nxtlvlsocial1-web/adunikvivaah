@@ -59,7 +59,7 @@
       if (tn === 'img') { if (src.includes('couple')) { tag(k, 'rise', t + .1); t += .4; } else { tag(k, 'focus', t); t += .5; } continue; }
       if (tn === 'svg') { tag(k, 'spin', t); t += .3; continue; }
       if (k.classList.contains('ev')) { tag(k, 'flip', t); tag($('.no', k), 'pop', t + .3); tag($('.w', k), 'up', t + .35); t += .55; continue; }
-      if (!k.classList.contains('c')) { tag(k, k.querySelector('svg.dm') ? 'focus' : 'grow', t); continue; }
+      if (!k.classList.contains('c')) { tag(k, k.querySelector('svg.dm') ? 'focus' : 'up', t); continue; }
       const d3 = $('.date3', k);
       if (d3) {
         const cols = [...d3.children];
@@ -74,8 +74,8 @@
       if ($('.ribbon', k)) { [...k.children].forEach(ch => tag(ch, ch.classList.contains('ribbon') ? 'draw' : 'up', t + (ch.classList.contains('ribbon') ? .16 : 0))); t += .45; continue; }
       const hash = $('.hashtag', k);
       if (hash) { t += letters(hash, t, .095) * .75; continue; }
-      if (st.includes('left:250px')) { tag(k, 'left', t); continue; }
-      if (st.includes('right:250px')) { tag(k, 'right', t); t += .35; continue; }
+      if (st.includes('left:250px')) { tag(k, 'up', t); continue; }
+      if (st.includes('right:250px')) { tag(k, 'up', t + .15); t += .35; continue; }
       const kids = [...k.children];
       if (kids.some(c => c.classList.contains('nm') && c.childElementCount === 0)) {
         for (const ch of kids) {
@@ -123,7 +123,12 @@
   function paintBars(p) { fills.forEach((f, i) => f.style.transform = `scaleX(${i < idx ? 1 : i === idx ? p : 0})`); }
 
   /* ---------- pages come alive when they are on screen ---------- */
+  // Once a page has finished arriving, every animation on it is dropped and the text becomes ordinary static content.
+  // Phones short of graphics memory can blank out elements that stay on their own animation layer.
+  const settleT = secs.map(() => 0), ends = secs.map(s => 2.2 + Math.max(0, ...$$('.anim', s).map(e => parseFloat(e.style.getPropertyValue('--d')) || 0)));
+  function unsettle(i) { clearTimeout(settleT[i]); settleT[i] = 0; secs[i].classList.remove('settled'); }
   function activate(i) {
+    if (!secs[i].classList.contains('on')) { unsettle(i); settleT[i] = setTimeout(() => secs[i].classList.add('settled'), ends[i] * 1000); }
     secs[i].classList.add('on');
     counters.filter(c => c.si === i && !c.busy).forEach(c => {
       c.busy = true; c.el.textContent = Math.max(1, c.n - 14);
@@ -134,7 +139,7 @@
     const i = secs.indexOf(e.target);
     if (!opened) return;
     if (e.intersectionRatio >= .55) activate(i);
-    else if (e.intersectionRatio === 0) e.target.classList.remove('on');
+    else if (e.intersectionRatio === 0) { e.target.classList.remove('on'); unsettle(i); }
   }), { root: sc, threshold: [0, .55] });
   secs.forEach(s => io.observe(s));
   sc.addEventListener('scroll', () => {
@@ -219,7 +224,7 @@
     gate.style.display = ''; gate.style.transition = 'none'; $$('.door', gate).forEach(d => d.style.transition = 'none');
     gate.classList.remove('open'); tap.style.visibility = 'hidden'; void gate.offsetWidth;
     gate.style.transition = ''; $$('.door', gate).forEach(d => d.style.transition = '');
-    secs.forEach(s => s.classList.remove('on')); sc.style.scrollSnapType = 'none'; sc.scrollTop = 0; sc.style.scrollSnapType = ''; idx = 0; paintBars(0);
+    secs.forEach((s, i) => { s.classList.remove('on'); unsettle(i); }); sc.style.scrollSnapType = 'none'; sc.scrollTop = 0; sc.style.scrollSnapType = ''; idx = 0; paintBars(0);
     if (musicOn) { bgm.currentTime = 0; playMusic(); }
     setTimeout(swing, 900);
   });
